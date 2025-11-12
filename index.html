@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Unit Converter</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <style>
+      [v-cloak] {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main
+      id="app"
+      class="d-flex justify-content-center align-items-center min-vh-100"
+      v-cloak
+    >
+      <div class="card" style="width: 36rem">
+        <div class="card-body">
+          <form @submit.prevent>
+            <div class="mb-3">
+              <select
+                class="form-select"
+                v-model="measurement"
+                @change="resetUnits"
+              >
+                <option
+                  v-for="(m, key) in measurements"
+                  :key="key"
+                  :value="key"
+                >
+                  {{ m.text }}
+                </option>
+              </select>
+            </div>
+
+            <div class="row align-items-center row-gap-3">
+              <div class="col-12 col-md">
+                <div class="input-group">
+                  <input
+                    type="number"
+                    class="form-control"
+                    v-model.number="value1"
+                    @input="convert('>')"
+                  />
+                  <select
+                    class="form-select"
+                    v-model="unit1"
+                    @change="convert('>')"
+                  >
+                    <option
+                      v-for="(u, key) in currentUnits"
+                      :key="key"
+                      :value="key"
+                    >
+                      {{ u.text }}
+                    </option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="col-auto d-none d-md-block">
+                <span class="fs-4 fw-bold text-muted">=</span>
+              </div>
+
+              <div class="col-12 col-md">
+                <div class="input-group">
+                  <input
+                    type="number"
+                    class="form-control"
+                    v-model.number="value2"
+                    @input="convert('<')"
+                  />
+                  <select
+                    class="form-select"
+                    v-model="unit2"
+                    @change="convert('<')"
+                  >
+                    <option
+                      v-for="(u, key) in currentUnits"
+                      :key="key"
+                      :value="key"
+                    >
+                      {{ u.text }}
+                    </option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </main>
+
+    <script type="module">
+      const measurements = {
+        length: {
+          text: "Length",
+          units: {
+            kilometre: { text: "Kilometre", factor: 1000 },
+            metre: { text: "Metre", factor: 1 },
+            centimetre: { text: "Centimetre", factor: 0.01 },
+            millimetre: { text: "Millimetre", factor: 0.001 },
+            micrometre: { text: "Micrometre", factor: 1e-6 },
+            nanometre: { text: "Nanometre", factor: 1e-9 },
+            mile: { text: "Mile", factor: 1609.34 },
+            yard: { text: "Yard", factor: 0.9144 },
+            foot: { text: "Foot", factor: 0.3048 },
+            inch: { text: "Inch", factor: 0.0254 },
+            nauticalMile: { text: "Nautical mile", factor: 1852 },
+          },
+        },
+
+        mass: {
+          text: "Mass",
+          units: {
+            tonne: { text: "Tonne", factor: 1000 },
+            kilogram: { text: "Kilogram", factor: 1 },
+            gram: { text: "Gram", factor: 0.001 },
+            milligram: { text: "Milligram", factor: 0.000001 },
+            microgram: { text: "Microgram", factor: 1e-9 },
+            imperialTon: { text: "Imperial ton", factor: 1016.05 },
+            usTon: { text: "US ton", factor: 907.185 },
+            stone: { text: "Stone", factor: 6.35029 },
+            pound: { text: "Pound", factor: 0.453592 },
+            ounce: { text: "Ounce", factor: 0.0283495 },
+          },
+        },
+
+        temperature: {
+          text: "Temperature",
+          units: {
+            celsius: { text: "Celsius" },
+            fahrenheit: { text: "Fahrenheit" },
+            kelvin: { text: "Kelvin" },
+          },
+        },
+      };
+
+      const toKelvin = {
+        celsius: (v) => v + 273.15,
+        fahrenheit: (v) => ((v - 32) * 5) / 9 + 273.15,
+        kelvin: (v) => v,
+      };
+
+      const fromKelvin = {
+        celsius: (k) => k - 273.15,
+        fahrenheit: (k) => ((k - 273.15) * 9) / 5 + 32,
+        kelvin: (k) => k,
+      };
+
+      const precise = (val) => Math.round(val * 1e4) / 1e4;
+
+      const convertValue = (value, from, to, measurementKey) => {
+        if (isNaN(value)) return;
+
+        if (measurementKey === "temperature") {
+          let k = toKelvin[from](value);
+          if (k < 0) k = 0;
+          return precise(fromKelvin[to](k));
+        }
+
+        const f1 = measurements[measurementKey].units[from].factor;
+        const f2 = measurements[measurementKey].units[to].factor;
+        return precise((value * f1) / f2);
+      };
+
+      import {
+        createApp,
+        ref,
+        computed,
+      } from "https://unpkg.com/vue@3/dist/vue.esm-browser.js";
+
+      createApp({
+        setup() {
+          const measurement = ref("temperature");
+          const unit1 = ref("celsius");
+          const unit2 = ref("fahrenheit");
+
+          const value1 = ref();
+          const value2 = ref();
+
+          const currentUnits = computed(
+            () => measurements[measurement.value].units
+          );
+
+          const resetUnits = () => {
+            const keys = Object.keys(currentUnits.value);
+            unit1.value = keys[0];
+            unit2.value = keys[1] || keys[0];
+          };
+
+          const convert = (direction) => {
+            direction === ">"
+              ? (value2.value = convertValue(
+                  value1.value,
+                  unit1.value,
+                  unit2.value,
+                  measurement.value
+                ))
+              : (value1.value = convertValue(
+                  value2.value,
+                  unit2.value,
+                  unit1.value,
+                  measurement.value
+                ));
+          };
+
+          return {
+            measurements,
+            measurement,
+            currentUnits,
+            unit1,
+            unit2,
+            value1,
+            value2,
+            resetUnits,
+            convert,
+          };
+        },
+      }).mount("#app");
+    </script>
+  </body>
+</html>
