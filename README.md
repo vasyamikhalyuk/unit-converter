@@ -1,6 +1,6 @@
 # 🌡️ Unit Converter
 
-A simple and responsive **Unit Converter** web application — a solution for the [roadmap.sh Unit Converter project](https://roadmap.sh/projects/unit-converter).
+A simple and responsive **Unit Converter** web application — a solution for the roadmap.sh [Unit Converter](https://roadmap.sh/projects/unit-converter) and [Temperature Converter](https://roadmap.sh/projects/temperature-converter).
 
 ## 🚀 Live Demo
 
